@@ -17,6 +17,7 @@ from agent_service.main import (
     investigate_open_incidents,
     list_audit_decisions,
     list_incidents,
+    root_redirect,
     store,
 )
 from contracts.schemas import AlertEvent
@@ -30,6 +31,7 @@ def test_health_endpoint() -> None:
     resp = health()
     assert resp["status"] == "ok"
     assert resp["service"] == "agent"
+    assert root_redirect().headers["location"] == "/docs"
 
 
 def test_mock_batch_ingest_and_analyst_decision_flow() -> None:
@@ -100,6 +102,9 @@ def test_unknown_incident_raises_404_and_invalid_confidence_rejected() -> None:
             dst_port=443,
             attack_class="Unknown",
             confidence=0.35,
-        )
+        ),
+        auto_investigate=True,
     )
     assert created.requires_unknown_triage is True
+    assert created.status == "awaiting_approval"
+    assert get_incident_report(created.incident_id).incident_id == created.incident_id

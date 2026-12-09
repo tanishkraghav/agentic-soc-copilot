@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
 from agent_service.config import settings
@@ -74,6 +75,12 @@ class SocStatsResponse(BaseModel):
     heuristic_report_count: int
 
 
+@app.get("/", include_in_schema=False)
+def root_redirect() -> RedirectResponse:
+    """Redirect root URL to interactive Swagger documentation."""
+    return RedirectResponse(url="/docs")
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     """Liveness check endpoint."""
@@ -104,9 +111,18 @@ def get_stats() -> SocStatsResponse:
 
 
 @app.post("/alerts", response_model=Incident, status_code=201)
-def ingest_alert(alert: AlertEvent) -> Incident:
-    """Ingest a normalized AlertEvent and return its correlated Incident."""
-    return store.ingest_alert(alert)
+def ingest_alert(
+    alert: AlertEvent,
+    auto_investigate: Annotated[bool, Query()] = False,
+) -> Incident:
+    """Ingest a normalized AlertEvent and optionally trigger immediate triage."""
+    incident = store.ingest_alert(alert)
+    if auto_investigate:
+        report = investigator.investigate(incident)
+        updated = store.save_report(report)
+        if updated is not None:
+            return updated
+    return incident
 
 
 @app.post("/alerts/mock", response_model=MockBatchResponse, status_code=201)
