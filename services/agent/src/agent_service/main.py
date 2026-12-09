@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from agent_service.config import settings
@@ -22,15 +23,23 @@ from contracts.schemas import (
 
 app = FastAPI(
     title="Agentic SOC Copilot — Agent Service",
-    version="0.2.0",
-    description="Alert correlation, LangGraph investigation, and HITL incident management.",
+    version="0.3.0",
+    description="Alert correlation, LangGraph investigation, SQLite persistence, and HITL flow.",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.parsed_cors_origins(),
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 correlator = AlertCorrelator(
     confidence_threshold=settings.agent_confidence_threshold,
     window_seconds=settings.incident_correlation_window_seconds,
 )
-store = IncidentStore(correlator=correlator)
+store = IncidentStore(correlator=correlator, db_path=settings.agent_db_path)
 investigator = IncidentInvestigator()
 
 
@@ -50,10 +59,42 @@ class MockBatchResponse(BaseModel):
     incidents: list[Incident]
 
 
+class SocStatsResponse(BaseModel):
+    """Summary KPIs displayed in the analyst dashboard."""
+
+    total_incidents: int
+    total_alerts: int
+    open_count: int
+    awaiting_approval_count: int
+    resolved_count: int
+    dismissed_count: int
+    unknown_triage_count: int
+    likely_false_positives: int
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     """Liveness check endpoint."""
     return {"status": "ok", "service": "agent", "env": settings.env}
+
+
+@app.get("/stats", response_model=SocStatsResponse)
+def get_stats() -> SocStatsResponse:
+    """Return aggregate SOC KPIs for the dashboard."""
+    incidents = store.list_incidents()
+    reports = store.list_reports()
+    return SocStatsResponse(
+        total_incidents=len(incidents),
+        total_alerts=sum(inc.alert_count for inc in incidents),
+        open_count=sum(1 for inc in incidents if inc.status == "open"),
+        awaiting_approval_count=sum(
+            1 for inc in incidents if inc.status == "awaiting_approval"
+        ),
+        resolved_count=sum(1 for inc in incidents if inc.status == "resolved"),
+        dismissed_count=sum(1 for inc in incidents if inc.status == "dismissed"),
+        unknown_triage_count=sum(1 for inc in incidents if inc.requires_unknown_triage),
+        likely_false_positives=sum(1 for rep in reports if rep.is_likely_false_positive),
+    )
 
 
 @app.post("/alerts", response_model=Incident, status_code=201)
@@ -140,3 +181,9 @@ def decide_incident(incident_id: str, payload: ApprovalRequest) -> Incident:
     if updated is None:
         raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found")
     return updated
+
+
+@app.post("/incidents/reset", status_code=204)
+def reset_incidents() -> None:
+    """Clear stored incidents and reports (development/demo helper)."""
+    store.reset()
