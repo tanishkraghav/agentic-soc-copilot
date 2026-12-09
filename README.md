@@ -2,6 +2,14 @@
 
 An open-source AI Security Operations Center (SOC) Copilot that pairs ML network intrusion detection with a LangGraph investigation workflow, SQLite persistence, and a Next.js analyst workbench — **designed to run cleanly without Docker**.
 
+## Live Deployment
+
+- **SOC Analyst Console (Vercel):** https://agentic-soc-copilot-beta.vercel.app
+- **Agent + LangGraph API (Render):** https://soc-copilot-agent.onrender.com/docs
+- **Detection ML Service (Render):** https://soc-copilot-detection.onrender.com/docs
+
+*(Note: Backend services run on Render's free tier and may take ~50s to wake on the first request after inactivity.)*
+
 ## Architecture
 
 ```mermaid
