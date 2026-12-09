@@ -8,9 +8,12 @@ from agent_service.main import (
     ApprovalRequest,
     decide_incident,
     get_incident,
+    get_incident_report,
     health,
     ingest_alert,
     ingest_mock_batch,
+    investigate_incident,
+    investigate_open_incidents,
     list_incidents,
     store,
 )
@@ -19,6 +22,7 @@ from contracts.schemas import AlertEvent
 
 def _reset_store() -> None:
     store._incidents.clear()
+    store._reports.clear()
     store._approvals.clear()
 
 
@@ -40,6 +44,15 @@ def test_mock_batch_ingest_and_analyst_decision_flow() -> None:
     target_inc_id = data.incidents[0].incident_id
     fetched = get_incident(target_inc_id)
     assert fetched.incident_id == target_inc_id
+
+    report = investigate_incident(target_inc_id)
+    assert report.incident_id == target_inc_id
+    assert len(report.trace) == 4
+    assert get_incident_report(target_inc_id).incident_id == target_inc_id
+    assert get_incident(target_inc_id).status == "awaiting_approval"
+
+    batch_reports = investigate_open_incidents()
+    assert len(batch_reports) == 3
 
     resolved = decide_incident(
         target_inc_id,
