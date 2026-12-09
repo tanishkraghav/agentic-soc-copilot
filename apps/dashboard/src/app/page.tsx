@@ -32,22 +32,33 @@ export default function SocConsolePage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [notes, setNotes] = useState("");
   const [health, setHealth] = useState({ agentOnline: false, detectionOnline: false });
+  const [checkingHealth, setCheckingHealth] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const selectedIncident = incidents.find((i) => i.incident_id === selectedId) ?? null;
 
+  const refreshHealth = useCallback(async () => {
+    setCheckingHealth(true);
+    try {
+      const h = await checkServicesHealth();
+      setHealth(h);
+    } finally {
+      setCheckingHealth(false);
+    }
+  }, []);
+
   const refreshAll = useCallback(async () => {
+    void refreshHealth();
     try {
       setErrorMsg(null);
-      const [h, s, filtered, fullList, audit] = await Promise.all([
-        checkServicesHealth(),
+      const [s, filtered, fullList, audit] = await Promise.all([
         fetchStats(),
         fetchIncidents(statusFilter),
         fetchIncidents("all"),
         fetchAuditLog(),
       ]);
-      setHealth(h);
+      setHealth((prev) => ({ ...prev, agentOnline: true }));
       setStats(s);
       setIncidents(filtered);
       setAllIncidents(fullList);
@@ -59,11 +70,19 @@ export default function SocConsolePage() {
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to connect to Agent API");
     }
-  }, [statusFilter]);
+  }, [statusFilter, refreshHealth]);
 
   useEffect(() => {
     void refreshAll();
   }, [refreshAll]);
+
+  useEffect(() => {
+    const intervalMs = health.agentOnline && health.detectionOnline ? 30_000 : 8_000;
+    const timer = setInterval(() => {
+      void refreshHealth();
+    }, intervalMs);
+    return () => clearInterval(timer);
+  }, [health.agentOnline, health.detectionOnline, refreshHealth]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -121,6 +140,7 @@ export default function SocConsolePage() {
         onSelectTab={setActiveTab}
         agentOnline={health.agentOnline}
         detectionOnline={health.detectionOnline}
+        checkingHealth={checkingHealth}
         busyAction={busyAction}
         onReplayStream={() =>
           void runAction("replay", async () => {
@@ -134,6 +154,7 @@ export default function SocConsolePage() {
             await investigateAllOpen();
           })
         }
+        onRefresh={() => void refreshAll()}
         onReset={() =>
           void runAction("reset", async () => {
             await resetDemoData();

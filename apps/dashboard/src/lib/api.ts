@@ -10,6 +10,9 @@ const AGENT_API =
 const DETECTION_API =
   process.env.NEXT_PUBLIC_DETECTION_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8001";
 
+export const AGENT_TARGET_LABEL = AGENT_API.includes("onrender.com") ? "Render" : ":8000";
+export const DETECTION_TARGET_LABEL = DETECTION_API.includes("onrender.com") ? "Render" : ":8001";
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
@@ -28,17 +31,22 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+async function probeHealth(url: string): Promise<boolean> {
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function checkServicesHealth(): Promise<{
   agentOnline: boolean;
   detectionOnline: boolean;
 }> {
   const [agentOk, detectionOk] = await Promise.all([
-    fetch(`${AGENT_API}/health`)
-      .then((r) => r.ok)
-      .catch(() => false),
-    fetch(`${DETECTION_API}/health`)
-      .then((r) => r.ok)
-      .catch(() => false),
+    probeHealth(`${AGENT_API}/health`),
+    probeHealth(`${DETECTION_API}/health`),
   ]);
   return { agentOnline: agentOk, detectionOnline: detectionOk };
 }

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { KpiStrip } from "@/components/KpiStrip";
+import { DETECTION_TARGET_LABEL } from "@/lib/api";
 import type { AlertEvent, Incident, SocStats } from "@/lib/types";
 
 type StreamFilter = "all" | "unknown" | "clustered" | "suppressed";
@@ -146,7 +147,9 @@ export function MlStreamView({
             </div>
 
             <span className="font-mono text-[11px] font-medium text-emerald-400">
-              {detectionOnline ? "LIVE · :8001" : "OFFLINE · :8001"}
+              {detectionOnline
+                ? `LIVE · ${DETECTION_TARGET_LABEL}`
+                : `WAKING · ${DETECTION_TARGET_LABEL}`}
             </span>
           </div>
 

@@ -1,6 +1,8 @@
 "use client";
 
-import { Download, Play, RotateCcw, Shield, Zap } from "lucide-react";
+import { Download, Play, RefreshCw, RotateCcw, Shield, Zap } from "lucide-react";
+
+import { AGENT_TARGET_LABEL, DETECTION_TARGET_LABEL } from "@/lib/api";
 
 export type ConsoleTab = "workbench" | "stream" | "audit";
 
@@ -9,9 +11,11 @@ interface TopNavProps {
   onSelectTab: (tab: ConsoleTab) => void;
   agentOnline: boolean;
   detectionOnline: boolean;
+  checkingHealth: boolean;
   busyAction: string | null;
   onReplayStream: () => void;
   onInjectBurst: () => void;
+  onRefresh: () => void;
   onReset: () => void;
   onExportAudit: () => void;
 }
@@ -27,9 +31,11 @@ export function TopNav({
   onSelectTab,
   agentOnline,
   detectionOnline,
+  checkingHealth,
   busyAction,
   onReplayStream,
   onInjectBurst,
+  onRefresh,
   onReset,
   onExportAudit,
 }: TopNavProps) {
@@ -71,8 +77,18 @@ export function TopNav({
         {/* Right: Health Pills + Contextual Actions */}
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="hidden items-center gap-2 md:flex">
-            <StatusPill label="Agent API" port=":8000" online={agentOnline} />
-            <StatusPill label="Detection ML" port=":8001" online={detectionOnline} />
+            <StatusPill
+              label="Agent API"
+              target={AGENT_TARGET_LABEL}
+              online={agentOnline}
+              checking={checkingHealth}
+            />
+            <StatusPill
+              label="Detection ML"
+              target={DETECTION_TARGET_LABEL}
+              online={detectionOnline}
+              checking={checkingHealth}
+            />
           </div>
 
           {activeTab === "audit" ? (
@@ -86,7 +102,7 @@ export function TopNav({
           ) : (
             <>
               <button
-                disabled={busyAction !== null || !detectionOnline}
+                disabled={busyAction !== null}
                 onClick={onReplayStream}
                 className="inline-flex items-center gap-1.5 rounded-md bg-[#5b6af0] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#4c5ce0] disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -100,6 +116,14 @@ export function TopNav({
               >
                 <Zap className="h-3.5 w-3.5 text-slate-400" />
                 {busyAction === "mock" ? "Injecting..." : "Inject Burst"}
+              </button>
+              <button
+                disabled={busyAction !== null}
+                onClick={onRefresh}
+                title="Refresh status and incidents"
+                className="inline-flex items-center rounded-md border border-[#2b3042] bg-[#141721] p-1.5 text-slate-400 transition hover:text-slate-200 disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${checkingHealth ? "animate-spin" : ""}`} />
               </button>
               <button
                 disabled={busyAction !== null}
@@ -117,14 +141,31 @@ export function TopNav({
   );
 }
 
-function StatusPill({ label, port, online }: { label: string; port: string; online: boolean }) {
+function StatusPill({
+  label,
+  target,
+  online,
+  checking,
+}: {
+  label: string;
+  target: string;
+  online: boolean;
+  checking: boolean;
+}) {
+  const dotClass = online
+    ? "bg-emerald-400"
+    : checking
+      ? "animate-pulse bg-amber-400"
+      : "bg-red-400";
+
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#232838] bg-[#121620] px-2.5 py-1 text-[11px] font-medium text-slate-300">
-      <span
-        className={`h-1.5 w-1.5 rounded-full ${online ? "bg-emerald-400" : "bg-red-400"}`}
-      />
+    <span
+      title={online ? `${label} connected` : `${label} waking up or offline`}
+      className="inline-flex items-center gap-1.5 rounded-full border border-[#232838] bg-[#121620] px-2.5 py-1 text-[11px] font-medium text-slate-300"
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
       <span>{label}</span>
-      <span className="font-mono text-emerald-400">{port}</span>
+      <span className="font-mono text-emerald-400">{target}</span>
     </span>
   );
 }
