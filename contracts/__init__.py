@@ -6,6 +6,7 @@ from contracts.schemas import (
     Incident,
     IncidentStatus,
     InvestigationReport,
+    InvestigationTraceStep,
     Severity,
     ThreatIntelFinding,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "Incident",
     "IncidentStatus",
     "InvestigationReport",
+    "InvestigationTraceStep",
     "Severity",
     "ThreatIntelFinding",
 ]
