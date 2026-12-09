@@ -9,14 +9,21 @@ from pydantic import BaseModel
 
 from agent_service.config import settings
 from agent_service.correlator import AlertCorrelator
+from agent_service.graph import IncidentInvestigator
 from agent_service.mock_stream import generate_mock_alert_batch
 from agent_service.store import IncidentStore
-from contracts.schemas import AlertEvent, ApprovalDecision, Incident, IncidentStatus
+from contracts.schemas import (
+    AlertEvent,
+    ApprovalDecision,
+    Incident,
+    IncidentStatus,
+    InvestigationReport,
+)
 
 app = FastAPI(
     title="Agentic SOC Copilot — Agent Service",
-    version="0.1.0",
-    description="Alert correlation, low-confidence routing, and HITL incident management.",
+    version="0.2.0",
+    description="Alert correlation, LangGraph investigation, and HITL incident management.",
 )
 
 correlator = AlertCorrelator(
@@ -24,6 +31,7 @@ correlator = AlertCorrelator(
     window_seconds=settings.incident_correlation_window_seconds,
 )
 store = IncidentStore(correlator=correlator)
+investigator = IncidentInvestigator()
 
 
 class ApprovalRequest(BaseModel):
@@ -83,6 +91,40 @@ def get_incident(incident_id: str) -> Incident:
     if incident is None:
         raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found")
     return incident
+
+
+@app.post("/incidents/{incident_id}/investigate", response_model=InvestigationReport)
+def investigate_incident(incident_id: str) -> InvestigationReport:
+    """Run the LangGraph investigation workflow on an incident and store its report."""
+    incident = store.get_incident(incident_id)
+    if incident is None:
+        raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found")
+
+    report = investigator.investigate(incident)
+    store.save_report(report)
+    return report
+
+
+@app.post("/incidents/investigate-all", response_model=list[InvestigationReport])
+def investigate_open_incidents() -> list[InvestigationReport]:
+    """Investigate all open incidents in batch and transition them to awaiting_approval."""
+    reports: list[InvestigationReport] = []
+    for incident in store.list_incidents(status="open"):
+        report = investigator.investigate(incident)
+        store.save_report(report)
+        reports.append(report)
+    return reports
+
+
+@app.get("/incidents/{incident_id}/report", response_model=InvestigationReport)
+def get_incident_report(incident_id: str) -> InvestigationReport:
+    """Retrieve the generated InvestigationReport for an incident."""
+    report = store.get_report(incident_id)
+    if report is None:
+        raise HTTPException(
+            status_code=404, detail=f"Report for incident {incident_id} not found"
+        )
+    return report
 
 
 @app.post("/incidents/{incident_id}/decision", response_model=Incident)

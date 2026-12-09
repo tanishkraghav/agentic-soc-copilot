@@ -28,7 +28,10 @@ jobs:
           pip install -e . -e "./services/agent[dev]"
 
       - name: Run Ruff lint
-        run: ruff check contracts services/agent
+        run: ruff check contracts services/agent evals
 
       - name: Run unit and API tests
         run: pytest services/agent/tests -v
+
+      - name: Run golden SOC evaluations
+        run: python evals/run_evals.py

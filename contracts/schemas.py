@@ -66,6 +66,14 @@ class Incident(BaseModel):
     alerts: list[AlertEvent] = Field(default_factory=list)
 
 
+class InvestigationTraceStep(BaseModel):
+    """Single recorded step executed by the investigation workflow."""
+
+    node: str
+    summary: str
+    recorded_at: datetime = Field(default_factory=utc_now)
+
+
 class InvestigationReport(BaseModel):
     """Structured triage report produced by the agent for analyst review."""
 
@@ -74,9 +82,11 @@ class InvestigationReport(BaseModel):
     summary: str
     contextual_severity: Severity
     is_likely_false_positive: bool
+    analysis_mode: Literal["llm", "heuristic"] = "heuristic"
     threat_intel_findings: list[ThreatIntelFinding] = Field(default_factory=list)
     mitre_techniques: list[str] = Field(default_factory=list)
     recommended_actions: list[str] = Field(default_factory=list)
+    trace: list[InvestigationTraceStep] = Field(default_factory=list)
     requires_human_approval: bool = True
 
 
