@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
 from pathlib import Path
 
+from agent_service.config import settings
 from agent_service.correlator import AlertCorrelator
 from agent_service.graph import IncidentInvestigator
 from agent_service.store import IncidentStore
@@ -16,12 +18,12 @@ from contracts.schemas import AlertEvent
 SCENARIOS_PATH = Path(__file__).parent / "scenarios.json"
 
 
-def run_evals() -> int:
+def run_evals(*, live_llm: bool = False) -> int:
     """Execute all labeled SOC scenarios and report triage metrics."""
     scenarios = json.loads(SCENARIOS_PATH.read_text(encoding="utf-8"))
     investigator = IncidentInvestigator(
         threat_intel=ThreatIntelClient(abuseipdb_api_key=""),
-        groq_api_key="",
+        groq_api_key=settings.groq_api_key if live_llm else "",
     )
 
     total = len(scenarios)
@@ -61,7 +63,8 @@ def run_evals() -> int:
             )
 
     avg_ms = sum(latencies_ms) / len(latencies_ms)
-    print(f"Evaluated {total} SOC scenarios (avg latency: {avg_ms:.2f} ms)")
+    mode_label = "live-llm" if live_llm else "heuristic"
+    print(f"Evaluated {total} SOC scenarios [{mode_label}] (avg latency: {avg_ms:.2f} ms)")
     print(f"  Severity Accuracy:        {severity_matches}/{total}")
     print(f"  False-Positive Accuracy:  {fp_matches}/{total}")
     print(f"  Unknown-Triage Accuracy:  {unknown_matches}/{total}")
@@ -76,5 +79,16 @@ def run_evals() -> int:
     return 0
 
 
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run Agentic SOC Copilot golden evaluations.")
+    parser.add_argument(
+        "--live-llm",
+        action="store_true",
+        help="Use GROQ_API_KEY from .env instead of deterministic offline mode.",
+    )
+    args = parser.parse_args()
+    return run_evals(live_llm=args.live_llm)
+
+
 if __name__ == "__main__":
-    sys.exit(run_evals())
+    sys.exit(main())

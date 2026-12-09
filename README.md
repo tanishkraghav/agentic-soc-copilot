@@ -45,7 +45,10 @@ python -m venv .venv
 .\.venv\Scripts\pytest.exe services/agent/tests services/detection/tests -v
 .\.venv\Scripts\python.exe -m detection_service.eval_baseline
 .\.venv\Scripts\python.exe evals/run_evals.py
+.\.venv\Scripts\python.exe evals/benchmark_e2e.py
 ```
+
+See [docs/benchmarks.md](docs/benchmarks.md) for observed accuracy, imbalanced FPR, and alert compression results.
 
 ### 2. Next.js Dashboard
 

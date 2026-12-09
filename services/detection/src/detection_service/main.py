@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from contracts.schemas import AlertEvent
@@ -71,6 +72,12 @@ def _forward_alerts_to_agent(alerts: list[AlertEvent], agent_url: str) -> tuple[
                 logger.warning("Failed forwarding alert %s: %s", alert.alert_id, exc)
                 errors.append(f"{alert.alert_id}: {exc}")
     return forwarded, errors
+
+
+@app.get("/", include_in_schema=False)
+def root_redirect() -> RedirectResponse:
+    """Redirect root URL to interactive Swagger documentation."""
+    return RedirectResponse(url="/docs")
 
 
 @app.get("/health")

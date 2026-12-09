@@ -132,5 +132,192 @@
         "confidence": 0.86
       }
     ]
+  },
+  {
+    "scenario_id": "malicious_hash_ioc",
+    "description": "Low-confidence alert carrying a known malicious file hash",
+    "expected_severity": "high",
+    "expected_false_positive": false,
+    "expected_unknown_triage": true,
+    "alerts": [
+      {
+        "timestamp": "2026-12-09T02:12:00Z",
+        "src_ip": "203.0.113.99",
+        "dst_ip": "10.0.6.14",
+        "dst_port": 8443,
+        "attack_class": "WebAttack",
+        "mitre_technique": "T1190",
+        "severity": "low",
+        "confidence": 0.48,
+        "raw_metadata": {
+          "sha256": "44d88612fea8a8f36de82e1278abb02f"
+        }
+      }
+    ]
+  },
+  {
+    "scenario_id": "high_volume_unlisted_ip_burst",
+    "description": "Five low-severity hits from one external IP escalating contextual severity",
+    "expected_severity": "high",
+    "expected_false_positive": false,
+    "expected_unknown_triage": false,
+    "alerts": [
+      {
+        "timestamp": "2026-12-09T02:14:00Z",
+        "src_ip": "198.51.100.99",
+        "dst_ip": "10.0.1.10",
+        "dst_port": 80,
+        "attack_class": "PortScan",
+        "mitre_technique": "T1046",
+        "severity": "low",
+        "confidence": 0.85
+      },
+      {
+        "timestamp": "2026-12-09T02:14:10Z",
+        "src_ip": "198.51.100.99",
+        "dst_ip": "10.0.1.11",
+        "dst_port": 80,
+        "attack_class": "PortScan",
+        "mitre_technique": "T1046",
+        "severity": "low",
+        "confidence": 0.84
+      },
+      {
+        "timestamp": "2026-12-09T02:14:20Z",
+        "src_ip": "198.51.100.99",
+        "dst_ip": "10.0.1.12",
+        "dst_port": 80,
+        "attack_class": "PortScan",
+        "mitre_technique": "T1046",
+        "severity": "low",
+        "confidence": 0.86
+      },
+      {
+        "timestamp": "2026-12-09T02:14:30Z",
+        "src_ip": "198.51.100.99",
+        "dst_ip": "10.0.1.13",
+        "dst_port": 80,
+        "attack_class": "PortScan",
+        "mitre_technique": "T1046",
+        "severity": "low",
+        "confidence": 0.83
+      },
+      {
+        "timestamp": "2026-12-09T02:14:40Z",
+        "src_ip": "198.51.100.99",
+        "dst_ip": "10.0.1.14",
+        "dst_port": 80,
+        "attack_class": "PortScan",
+        "mitre_technique": "T1046",
+        "severity": "low",
+        "confidence": 0.87
+      }
+    ]
+  },
+  {
+    "scenario_id": "rdp_sensitive_port_probe",
+    "description": "External RDP port 3389 scan from suspicious host",
+    "expected_severity": "high",
+    "expected_false_positive": false,
+    "expected_unknown_triage": false,
+    "alerts": [
+      {
+        "timestamp": "2026-12-09T02:16:00Z",
+        "src_ip": "198.51.100.23",
+        "dst_ip": "10.0.4.20",
+        "dst_port": 3389,
+        "attack_class": "Remote-Scan",
+        "mitre_technique": "T1021",
+        "severity": "medium",
+        "confidence": 0.89
+      }
+    ]
+  },
+  {
+    "scenario_id": "benign_multi_flow_internal",
+    "description": "Repeated benign internal service healthchecks",
+    "expected_severity": "low",
+    "expected_false_positive": true,
+    "expected_unknown_triage": false,
+    "alerts": [
+      {
+        "timestamp": "2026-12-09T02:18:00Z",
+        "src_ip": "10.0.2.50",
+        "dst_ip": "10.0.1.15",
+        "dst_port": 443,
+        "attack_class": "BENIGN",
+        "mitre_technique": null,
+        "severity": "low",
+        "confidence": 0.97
+      },
+      {
+        "timestamp": "2026-12-09T02:18:15Z",
+        "src_ip": "10.0.2.50",
+        "dst_ip": "10.0.1.15",
+        "dst_port": 443,
+        "attack_class": "BENIGN",
+        "mitre_technique": null,
+        "severity": "low",
+        "confidence": 0.96
+      },
+      {
+        "timestamp": "2026-12-09T02:18:30Z",
+        "src_ip": "10.0.2.50",
+        "dst_ip": "10.0.1.15",
+        "dst_port": 443,
+        "attack_class": "BENIGN",
+        "mitre_technique": null,
+        "severity": "low",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "scenario_id": "web_exploit_high_conf",
+    "description": "Web application exploitation attempt over HTTPS",
+    "expected_severity": "high",
+    "expected_false_positive": false,
+    "expected_unknown_triage": false,
+    "alerts": [
+      {
+        "timestamp": "2026-12-09T02:20:00Z",
+        "src_ip": "198.51.100.88",
+        "dst_ip": "10.0.1.30",
+        "dst_port": 443,
+        "attack_class": "WebAttack",
+        "mitre_technique": "T1190",
+        "severity": "high",
+        "confidence": 0.91
+      },
+      {
+        "timestamp": "2026-12-09T02:20:20Z",
+        "src_ip": "198.51.100.88",
+        "dst_ip": "10.0.1.30",
+        "dst_port": 443,
+        "attack_class": "WebAttack",
+        "mitre_technique": "T1190",
+        "severity": "high",
+        "confidence": 0.93
+      }
+    ]
+  },
+  {
+    "scenario_id": "explicit_unknown_class",
+    "description": "Alert explicitly labeled Unknown requiring human/agent review",
+    "expected_severity": "medium",
+    "expected_false_positive": false,
+    "expected_unknown_triage": true,
+    "alerts": [
+      {
+        "timestamp": "2026-12-09T02:22:00Z",
+        "src_ip": "203.0.113.120",
+        "dst_ip": "10.0.7.9",
+        "dst_port": 9001,
+        "attack_class": "Unknown",
+        "mitre_technique": null,
+        "severity": "low",
+        "confidence": 0.72
+      }
+    ]
   }
 ]

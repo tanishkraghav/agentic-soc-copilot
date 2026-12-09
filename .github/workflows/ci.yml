@@ -39,6 +39,9 @@ jobs:
       - name: Run golden SOC evaluations
         run: python evals/run_evals.py
 
+      - name: Run E2E ML-to-Agent benchmark
+        run: python evals/benchmark_e2e.py
+
   dashboard:
     runs-on: ubuntu-latest
     defaults:
