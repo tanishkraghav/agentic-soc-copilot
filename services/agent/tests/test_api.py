@@ -15,6 +15,7 @@ from agent_service.main import (
     ingest_mock_batch,
     investigate_incident,
     investigate_open_incidents,
+    list_audit_decisions,
     list_incidents,
     store,
 )
@@ -68,6 +69,12 @@ def test_mock_batch_ingest_and_analyst_decision_flow() -> None:
     assert stats.total_incidents == 4
     assert stats.resolved_count == 1
     assert stats.awaiting_approval_count == 3
+    assert stats.heuristic_report_count == 4
+
+    audit = list_audit_decisions()
+    assert len(audit) == 1
+    assert audit[0].incident_id == target_inc_id
+    assert audit[0].decision == "approve"
 
 
 def test_unknown_incident_raises_404_and_invalid_confidence_rejected() -> None:
