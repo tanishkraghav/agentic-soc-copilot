@@ -66,6 +66,14 @@ export interface InvestigationReport {
   requires_human_approval: boolean;
 }
 
+export interface ApprovalDecision {
+  incident_id: string;
+  analyst_id: string;
+  decision: "approve" | "reject";
+  notes: string;
+  decided_at: string;
+}
+
 export interface SocStats {
   total_incidents: number;
   total_alerts: number;
@@ -75,4 +83,6 @@ export interface SocStats {
   dismissed_count: number;
   unknown_triage_count: number;
   likely_false_positives: number;
+  llm_report_count: number;
+  heuristic_report_count: number;
 }
