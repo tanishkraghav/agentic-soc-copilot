@@ -1,17 +1,15 @@
 # Agentic SOC Copilot
 
-An open-source AI Security Operations Center (SOC) Copilot that pairs ML network intrusion detection with an agentic investigation and triage workflow.
+An open-source AI Security Operations Center (SOC) Copilot that pairs ML network intrusion detection with a LangGraph investigation workflow, SQLite persistence, and a Next.js analyst workbench — **designed to run cleanly without Docker**.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    D["Detection Service<br/>(NEXUS-IDS / Mock Stream)"] -->|AlertEvent JSON| I["Ingestion & Correlator<br/>(FastAPI)"]
-    I -->|Grouped Incident| A["LangGraph Triage Agent"]
-    A -->|Lookup IPs / Hashes| TI["Threat Intel Tool"]
-    A -->|Map Tactics| MITRE["MITRE ATT&CK Context"]
-    A -->|Report + Severity| H["Human Approval Gate"]
-    H -->|Analyst Decision| UI["Analyst Dashboard<br/>(Next.js)"]
+    D["Detection Service (:8001)<br/>RandomForest + Confidence"] -->|AlertEvent JSON| I["Agent Service (:8000)<br/>Correlator + SQLite"]
+    I -->|Grouped Incident| A["LangGraph Triage Agent<br/>(Threat Intel + MITRE + Groq/Heuristic)"]
+    A -->|InvestigationReport + Trace| H["Human Approval Gate"]
+    H -->|Approve / Dismiss| UI["Analyst Dashboard (:3000)<br/>(Next.js)"]
 ```
 
 ## Repository Structure
@@ -20,30 +18,48 @@ flowchart LR
 agentic-soc-copilot/
 ├── contracts/               # Shared Pydantic + JSON schemas (single source of truth)
 ├── services/
-│   ├── agent/               # FastAPI + LangGraph triage service (active development)
-│   └── detection/           # Reserved for NEXUS-IDS detection service (git subtree)
+│   ├── agent/               # FastAPI + LangGraph triage + SQLite persistence (:8000)
+│   └── detection/           # ML intrusion detector + imbalanced evals (:8001)
 ├── apps/
-│   └── dashboard/           # Reserved for Next.js analyst console
+│   └── dashboard/           # Next.js analyst console (:3000)
 ├── evals/                   # Labeled attack scenarios & agent triage benchmarks
+├── scripts/
+│   └── dev.ps1              # One-command local launcher (no Docker needed)
 ├── docs/
 │   ├── adr/                 # Architecture Decision Records
 │   └── architecture.md      # System design and data flow
 └── .github/                 # CI workflows & PR templates
 ```
 
-## Quickstart (Agent Service + Mock Alert Stream)
+## Quickstart (Local — No Docker Required)
 
-```bash
-cd services/agent
+### 1. Python Backend (`agent` + `detection`)
+
+```powershell
+cd D:\remotion\agentic-soc-copilot
 python -m venv .venv
-# Windows: .venv\Scripts\activate  |  Linux/Mac: source .venv/bin/activate
-pip install -e ".[dev]"
+.\.venv\Scripts\pip.exe install -e . -e "./services/agent[dev]" -e "./services/detection[dev]"
 
-# Run tests
-pytest
-
-# Start the API server
-uvicorn agent_service.main:app --reload --port 8000
+# Run checks & evaluations
+.\.venv\Scripts\ruff.exe check contracts services/agent services/detection evals
+.\.venv\Scripts\pytest.exe services/agent/tests services/detection/tests -v
+.\.venv\Scripts\python.exe -m detection_service.eval_baseline
+.\.venv\Scripts\python.exe evals/run_evals.py
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for branching, commit conventions, and how `services/detection` is integrated.
+### 2. Next.js Dashboard
+
+```powershell
+cd D:\remotion\agentic-soc-copilot\apps\dashboard
+npm install
+```
+
+### 3. Launch Full Stack in One Command
+
+```powershell
+cd D:\remotion\agentic-soc-copilot
+.\scripts\dev.ps1
+```
+
+Then open **`http://localhost:3000`** (and click **Replay ML Stream & Triage**).
+To enable live Groq LLM synthesis instead of the offline heuristic mode, copy `.env.example` to `.env` and set `GROQ_API_KEY`.

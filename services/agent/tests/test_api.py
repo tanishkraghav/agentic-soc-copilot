@@ -9,6 +9,7 @@ from agent_service.main import (
     decide_incident,
     get_incident,
     get_incident_report,
+    get_stats,
     health,
     ingest_alert,
     ingest_mock_batch,
@@ -21,9 +22,7 @@ from contracts.schemas import AlertEvent
 
 
 def _reset_store() -> None:
-    store._incidents.clear()
-    store._reports.clear()
-    store._approvals.clear()
+    store.reset()
 
 
 def test_health_endpoint() -> None:
@@ -64,6 +63,11 @@ def test_mock_batch_ingest_and_analyst_decision_flow() -> None:
     )
     assert resolved.status == "resolved"
     assert len(list_incidents(status="resolved")) == 1
+
+    stats = get_stats()
+    assert stats.total_incidents == 4
+    assert stats.resolved_count == 1
+    assert stats.awaiting_approval_count == 3
 
 
 def test_unknown_incident_raises_404_and_invalid_confidence_rejected() -> None:

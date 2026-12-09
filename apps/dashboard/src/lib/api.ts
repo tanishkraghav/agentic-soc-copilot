@@ -1,0 +1,94 @@
+import type { Incident, InvestigationReport, SocStats } from "./types";
+
+const AGENT_API =
+  process.env.NEXT_PUBLIC_AGENT_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
+const DETECTION_API =
+  process.env.NEXT_PUBLIC_DETECTION_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8001";
+
+async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`${res.status} ${res.statusText}: ${text}`);
+  }
+  if (res.status === 204) {
+    return undefined as T;
+  }
+  return (await res.json()) as T;
+}
+
+export async function checkServicesHealth(): Promise<{
+  agentOnline: boolean;
+  detectionOnline: boolean;
+}> {
+  const [agentOk, detectionOk] = await Promise.all([
+    fetch(`${AGENT_API}/health`)
+      .then((r) => r.ok)
+      .catch(() => false),
+    fetch(`${DETECTION_API}/health`)
+      .then((r) => r.ok)
+      .catch(() => false),
+  ]);
+  return { agentOnline: agentOk, detectionOnline: detectionOk };
+}
+
+export function fetchStats(): Promise<SocStats> {
+  return requestJson<SocStats>(`${AGENT_API}/stats`);
+}
+
+export function fetchIncidents(status?: string): Promise<Incident[]> {
+  const qs = status && status !== "all" ? `?status=${encodeURIComponent(status)}` : "";
+  return requestJson<Incident[]>(`${AGENT_API}/incidents${qs}`);
+}
+
+export async function fetchReport(incidentId: string): Promise<InvestigationReport | null> {
+  const res = await fetch(`${AGENT_API}/incidents/${incidentId}/report`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Failed to fetch report: ${res.status}`);
+  return (await res.json()) as InvestigationReport;
+}
+
+export function runInvestigation(incidentId: string): Promise<InvestigationReport> {
+  return requestJson<InvestigationReport>(`${AGENT_API}/incidents/${incidentId}/investigate`, {
+    method: "POST",
+  });
+}
+
+export function investigateAllOpen(): Promise<InvestigationReport[]> {
+  return requestJson<InvestigationReport[]>(`${AGENT_API}/incidents/investigate-all`, {
+    method: "POST",
+  });
+}
+
+export function triggerMockStream(): Promise<{ ingested_alerts: number; total_incidents: number }> {
+  return requestJson(`${AGENT_API}/alerts/mock`, { method: "POST" });
+}
+
+export function replayDetectionStream(): Promise<{ scored_flows: number; forwarded_count: number }> {
+  return requestJson(`${DETECTION_API}/replay?forward_to_agent=true`, { method: "POST" });
+}
+
+export function submitDecision(
+  incidentId: string,
+  decision: "approve" | "reject",
+  notes: string,
+): Promise<Incident> {
+  return requestJson<Incident>(`${AGENT_API}/incidents/${incidentId}/decision`, {
+    method: "POST",
+    body: JSON.stringify({
+      analyst_id: "tanishk",
+      decision,
+      notes,
+    }),
+  });
+}
+
+export function resetDemoData(): Promise<void> {
+  return requestJson<void>(`${AGENT_API}/incidents/reset`, { method: "POST" });
+}
