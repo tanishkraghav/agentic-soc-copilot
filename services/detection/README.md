@@ -1,16 +1,8 @@
 # Detection Service (`services/detection`)
 
-This directory is reserved for the ML intrusion detection service (`NEXUS-IDS` / `soc-incident-response`).
+ML-based network intrusion detection service emitting canonical `AlertEvent` payloads with calibrated prediction `confidence` (`predict_proba`) and MITRE ATT&CK mappings.
 
-## Integration Plan
-
-Import upstream history without losing authorship:
-
-```bash
-git remote add nexus-ids https://github.com/Aahanaaa13/soc-incident-response.git
-git subtree add --prefix=services/detection nexus-ids main
-```
-
-Required updates for copilot integration:
-1. Expose prediction `confidence` (`0.0`–`1.0`) per alert in the API response.
-2. Add an imbalanced (benign-heavy) test evaluation to establish a realistic false-positive baseline.
+## Capabilities
+- **Flow Feature Vectorizer (`features.py`):** Converts network flow telemetry into model-ready feature vectors.
+- **Imbalanced Baseline Evaluation (`eval_baseline.py`):** Evaluates precision, recall, F1, and false-positive rate under realistic benign-heavy traffic (~90% benign) rather than only balanced datasets.
+- **FastAPI Scoring & Replay (`main.py`):** Exposes `/predict` and `/replay` endpoints that produce `AlertEvent` contracts and optionally forward alerts to `services/agent`.
