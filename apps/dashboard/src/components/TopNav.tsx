@@ -11,6 +11,7 @@ interface TopNavProps {
   onSelectTab: (tab: ConsoleTab) => void;
   agentOnline: boolean;
   detectionOnline: boolean;
+  wakingBackends: boolean;
   checkingHealth: boolean;
   busyAction: string | null;
   onReplayStream: () => void;
@@ -31,6 +32,7 @@ export function TopNav({
   onSelectTab,
   agentOnline,
   detectionOnline,
+  wakingBackends,
   checkingHealth,
   busyAction,
   onReplayStream,
@@ -81,13 +83,13 @@ export function TopNav({
               label="Agent API"
               target={AGENT_TARGET_LABEL}
               online={agentOnline}
-              checking={checkingHealth}
+              waking={wakingBackends}
             />
             <StatusPill
               label="Detection ML"
               target={DETECTION_TARGET_LABEL}
               online={detectionOnline}
-              checking={checkingHealth}
+              waking={wakingBackends}
             />
           </div>
 
@@ -145,27 +147,33 @@ function StatusPill({
   label,
   target,
   online,
-  checking,
+  waking,
 }: {
   label: string;
   target: string;
   online: boolean;
-  checking: boolean;
+  waking: boolean;
 }) {
   const dotClass = online
     ? "bg-emerald-400"
-    : checking
+    : waking
       ? "animate-pulse bg-amber-400"
       : "bg-red-400";
 
   return (
     <span
-      title={online ? `${label} connected` : `${label} waking up or offline`}
+      title={
+        online
+          ? `${label} connected`
+          : waking
+            ? `${label} waking up on Render free tier (~45s)`
+            : `${label} unreachable`
+      }
       className="inline-flex items-center gap-1.5 rounded-full border border-[#232838] bg-[#121620] px-2.5 py-1 text-[11px] font-medium text-slate-300"
     >
       <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
       <span>{label}</span>
-      <span className="font-mono text-emerald-400">{target}</span>
+      <span className="font-mono text-emerald-400">{online ? target : waking ? "Waking..." : target}</span>
     </span>
   );
 }

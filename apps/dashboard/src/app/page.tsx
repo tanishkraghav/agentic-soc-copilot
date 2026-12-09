@@ -7,7 +7,8 @@ import { PlaybooksAuditView } from "@/components/PlaybooksAuditView";
 import { TopNav, type ConsoleTab } from "@/components/TopNav";
 import { WorkbenchView } from "@/components/WorkbenchView";
 import {
-  checkServicesHealth,
+  checkAgentHealth,
+  checkDetectionHealth,
   fetchAuditLog,
   fetchIncidents,
   fetchReport,
@@ -33,16 +34,28 @@ export default function SocConsolePage() {
   const [notes, setNotes] = useState("");
   const [health, setHealth] = useState({ agentOnline: false, detectionOnline: false });
   const [checkingHealth, setCheckingHealth] = useState(true);
+  const [wakingWindow, setWakingWindow] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const selectedIncident = incidents.find((i) => i.incident_id === selectedId) ?? null;
 
+  useEffect(() => {
+    const timer = setTimeout(() => setWakingWindow(false), 65_000);
+    return () => clearTimeout(timer);
+  }, []);
+
   const refreshHealth = useCallback(async () => {
     setCheckingHealth(true);
     try {
-      const h = await checkServicesHealth();
-      setHealth(h);
+      await Promise.all([
+        checkAgentHealth().then((ok) =>
+          setHealth((prev) => ({ ...prev, agentOnline: ok })),
+        ),
+        checkDetectionHealth().then((ok) =>
+          setHealth((prev) => ({ ...prev, detectionOnline: ok })),
+        ),
+      ]);
     } finally {
       setCheckingHealth(false);
     }
@@ -77,7 +90,7 @@ export default function SocConsolePage() {
   }, [refreshAll]);
 
   useEffect(() => {
-    const intervalMs = health.agentOnline && health.detectionOnline ? 30_000 : 8_000;
+    const intervalMs = health.agentOnline && health.detectionOnline ? 30_000 : 5_000;
     const timer = setInterval(() => {
       void refreshHealth();
     }, intervalMs);
@@ -140,6 +153,7 @@ export default function SocConsolePage() {
         onSelectTab={setActiveTab}
         agentOnline={health.agentOnline}
         detectionOnline={health.detectionOnline}
+        wakingBackends={wakingWindow || checkingHealth}
         checkingHealth={checkingHealth}
         busyAction={busyAction}
         onReplayStream={() =>

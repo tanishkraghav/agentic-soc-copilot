@@ -31,7 +31,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-async function probeHealth(url: string): Promise<boolean> {
+export async function probeHealth(url: string): Promise<boolean> {
   try {
     const res = await fetch(url, { cache: "no-store" });
     return res.ok;
@@ -40,13 +40,21 @@ async function probeHealth(url: string): Promise<boolean> {
   }
 }
 
+export function checkAgentHealth(): Promise<boolean> {
+  return probeHealth(`${AGENT_API}/health`);
+}
+
+export function checkDetectionHealth(): Promise<boolean> {
+  return probeHealth(`${DETECTION_API}/health`);
+}
+
 export async function checkServicesHealth(): Promise<{
   agentOnline: boolean;
   detectionOnline: boolean;
 }> {
   const [agentOk, detectionOk] = await Promise.all([
-    probeHealth(`${AGENT_API}/health`),
-    probeHealth(`${DETECTION_API}/health`),
+    checkAgentHealth(),
+    checkDetectionHealth(),
   ]);
   return { agentOnline: agentOk, detectionOnline: detectionOk };
 }
