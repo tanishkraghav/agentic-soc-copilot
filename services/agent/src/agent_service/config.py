@@ -1,6 +1,10 @@
 """Runtime configuration for the agent service."""
 
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_REPO_ROOT_ENV = Path(__file__).resolve().parents[4] / ".env"
 
 
 class Settings(BaseSettings):
@@ -14,10 +18,13 @@ class Settings(BaseSettings):
     agent_db_path: str = "soc_copilot.db"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     groq_api_key: str = ""
-    llm_model: str = "llama-3.3-70b-versatile"
+    llm_model: str = "openai/gpt-oss-120b"
     abuseipdb_api_key: str = ""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=(".env", str(_REPO_ROOT_ENV)),
+        extra="ignore",
+    )
 
     def parsed_cors_origins(self) -> list[str]:
         """Return configured CORS origins as a clean list."""
