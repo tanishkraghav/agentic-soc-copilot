@@ -1,4 +1,9 @@
-import type { Incident, InvestigationReport, SocStats } from "./types";
+import type {
+  ApprovalDecision,
+  Incident,
+  InvestigationReport,
+  SocStats,
+} from "./types";
 
 const AGENT_API =
   process.env.NEXT_PUBLIC_AGENT_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
@@ -47,6 +52,10 @@ export function fetchIncidents(status?: string): Promise<Incident[]> {
   return requestJson<Incident[]>(`${AGENT_API}/incidents${qs}`);
 }
 
+export function fetchAuditLog(): Promise<ApprovalDecision[]> {
+  return requestJson<ApprovalDecision[]>(`${AGENT_API}/audit`);
+}
+
 export async function fetchReport(incidentId: string): Promise<InvestigationReport | null> {
   const res = await fetch(`${AGENT_API}/incidents/${incidentId}/report`);
   if (res.status === 404) return null;
@@ -82,7 +91,7 @@ export function submitDecision(
   return requestJson<Incident>(`${AGENT_API}/incidents/${incidentId}/decision`, {
     method: "POST",
     body: JSON.stringify({
-      analyst_id: "tanishk",
+      analyst_id: "tanishk@soc.local",
       decision,
       notes,
     }),

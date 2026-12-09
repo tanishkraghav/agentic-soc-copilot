@@ -70,6 +70,8 @@ class SocStatsResponse(BaseModel):
     dismissed_count: int
     unknown_triage_count: int
     likely_false_positives: int
+    llm_report_count: int
+    heuristic_report_count: int
 
 
 @app.get("/health")
@@ -94,6 +96,10 @@ def get_stats() -> SocStatsResponse:
         dismissed_count=sum(1 for inc in incidents if inc.status == "dismissed"),
         unknown_triage_count=sum(1 for inc in incidents if inc.requires_unknown_triage),
         likely_false_positives=sum(1 for rep in reports if rep.is_likely_false_positive),
+        llm_report_count=sum(1 for rep in reports if rep.analysis_mode == "llm"),
+        heuristic_report_count=sum(
+            1 for rep in reports if rep.analysis_mode == "heuristic"
+        ),
     )
 
 
@@ -181,6 +187,12 @@ def decide_incident(incident_id: str, payload: ApprovalRequest) -> Incident:
     if updated is None:
         raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found")
     return updated
+
+
+@app.get("/audit", response_model=list[ApprovalDecision])
+def list_audit_decisions() -> list[ApprovalDecision]:
+    """Return the immutable human-in-the-loop analyst approval audit log."""
+    return store.list_decisions()
 
 
 @app.post("/incidents/reset", status_code=204)

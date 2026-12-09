@@ -184,6 +184,14 @@ class IncidentStore:
             rows = self._conn.execute("SELECT payload FROM reports").fetchall()
         return [InvestigationReport.model_validate_json(row[0]) for row in rows]
 
+    def list_decisions(self) -> list[ApprovalDecision]:
+        """Return all recorded analyst approval decisions newest-first."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT payload FROM approvals ORDER BY id DESC"
+            ).fetchall()
+        return [ApprovalDecision.model_validate_json(row[0]) for row in rows]
+
     def record_decision(self, decision: ApprovalDecision) -> Incident | None:
         """Apply an analyst approval/rejection to an incident."""
         with self._lock, self._conn:

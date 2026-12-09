@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Agentic SOC Copilot — Analyst Workbench",
-  description: "AI-assisted alert correlation, LangGraph triage, and human-in-the-loop response.",
+  title: "Agentic SOC Copilot",
+  description: "ML intrusion detection, LangGraph investigation, and HITL triage console.",
 };
 
 export default function RootLayout({
@@ -13,7 +13,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen bg-[#0b0d13] font-sans text-slate-200 antialiased">
+        {children}
+      </body>
     </html>
   );
 }
