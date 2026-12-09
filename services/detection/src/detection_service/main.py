@@ -21,6 +21,13 @@ logger = logging.getLogger(__name__)
 
 AGENT_API_URL = os.getenv("AGENT_API_URL", "http://localhost:8000").rstrip("/")
 CONFIDENCE_THRESHOLD = float(os.getenv("AGENT_CONFIDENCE_THRESHOLD", "0.60"))
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+    ).split(",")
+    if origin.strip()
+]
 
 detector = IntrusionDetector(unknown_confidence_threshold=CONFIDENCE_THRESHOLD)
 detector.fit_default_baseline(seed=42)
@@ -33,7 +40,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

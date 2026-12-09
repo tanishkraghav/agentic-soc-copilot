@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: soc-copilot-agent
+    runtime: python
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -e . -e "./services/agent"
+    startCommand: uvicorn agent_service.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      - key: ENV
+        value: production
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+
+  - type: web
+    name: soc-copilot-detection
+    runtime: python
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -e . -e "./services/detection"
+    startCommand: uvicorn detection_service.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      - key: AGENT_API_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
