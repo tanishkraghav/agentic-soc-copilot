@@ -35,7 +35,7 @@ def _sample_flow(
         ack = int(rng.integers(2, 16))
         bps = float(rng.uniform(800.0, 45_000.0))
         pps = float(rng.uniform(5.0, 120.0))
-        src_ip = f"10.0.{int(rng.integers(1, 10))}.{int(rng.integers(10, 200))}"
+        src_ip = str(rng.choice(["10.0.2.15", "10.0.2.18", "10.0.3.22", "10.0.4.10"]))
     elif attack_class == "DDoS":
         dst_port = int(rng.choice([80, 443]))
         dur = float(rng.uniform(120.0, 900.0))
@@ -119,10 +119,11 @@ def generate_labeled_flows(
     *,
     counts_by_class: dict[str, int],
     seed: int = 42,
+    base_time: datetime | None = None,
 ) -> tuple[list[FlowRecord], list[str]]:
     """Generate shuffled labeled flow samples matching the requested class counts."""
     rng = np.random.default_rng(seed)
-    t0 = datetime(2026, 12, 9, 8, 0, 0, tzinfo=UTC)
+    t0 = base_time or datetime(2026, 12, 9, 8, 0, 0, tzinfo=UTC)
     flows: list[FlowRecord] = []
     labels: list[str] = []
 

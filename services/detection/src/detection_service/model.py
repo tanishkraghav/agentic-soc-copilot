@@ -42,8 +42,10 @@ class IntrusionDetector:
     ) -> None:
         self.unknown_confidence_threshold = unknown_confidence_threshold
         self.classifier = RandomForestClassifier(
-            n_estimators=120,
-            max_depth=12,
+            n_estimators=100,
+            max_depth=6,
+            min_samples_leaf=5,
+            max_features="sqrt",
             class_weight="balanced",
             random_state=random_state,
             n_jobs=1,

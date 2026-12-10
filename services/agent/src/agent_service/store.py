@@ -113,7 +113,20 @@ class IncidentStore:
             return created
 
     def list_incidents(self, status: IncidentStatus | None = None) -> list[Incident]:
-        """Return incidents newest-first, optionally filtered by status."""
+        """Return incidents prioritized by active status and severity, newest-first."""
+        status_rank: dict[str, int] = {
+            "awaiting_approval": 0,
+            "open": 1,
+            "investigating": 2,
+            "resolved": 3,
+            "dismissed": 4,
+        }
+        severity_rank: dict[str, int] = {
+            "critical": 0,
+            "high": 1,
+            "medium": 2,
+            "low": 3,
+        }
         with self._lock:
             if status is None:
                 rows = self._conn.execute("SELECT payload FROM incidents").fetchall()
@@ -123,7 +136,14 @@ class IncidentStore:
                     (status,),
                 ).fetchall()
         items = [Incident.model_validate_json(row[0]) for row in rows]
-        return sorted(items, key=lambda item: item.updated_at, reverse=True)
+        return sorted(
+            items,
+            key=lambda item: (
+                status_rank.get(item.status, 9),
+                severity_rank.get(item.contextual_severity, 9),
+                -item.updated_at.timestamp(),
+            ),
+        )
 
     def get_incident(self, incident_id: str) -> Incident | None:
         """Return a single incident by ID."""
@@ -135,7 +155,7 @@ class IncidentStore:
         return Incident.model_validate_json(row[0]) if row else None
 
     def save_report(self, report: InvestigationReport) -> Incident | None:
-        """Persist an investigation report and transition the incident to awaiting_approval."""
+        """Persist a report; auto-dismiss likely false positives or queue for approval."""
         with self._lock, self._conn:
             row = self._conn.execute(
                 "SELECT payload FROM incidents WHERE incident_id = ?",
@@ -145,10 +165,13 @@ class IncidentStore:
                 return None
 
             incident = Incident.model_validate_json(row[0])
+            next_status: IncidentStatus = (
+                "dismissed" if report.is_likely_false_positive else "awaiting_approval"
+            )
             updated = incident.model_copy(
                 update={
                     "contextual_severity": report.contextual_severity,
-                    "status": "awaiting_approval",
+                    "status": next_status,
                     "updated_at": report.generated_at,
                 }
             )

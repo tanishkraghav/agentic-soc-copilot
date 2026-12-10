@@ -9,7 +9,7 @@ Evaluates 12 labeled SOC scenarios covering DDoS bursts, SSH brute force, low-co
 - **Severity Accuracy:** `12/12`
 - **False-Positive Accuracy:** `12/12`
 - **Unknown-Triage Accuracy:** `12/12`
-- **Average Investigation Latency (offline heuristic mode):** `7.14 ms`
+- **Average Investigation Latency (offline heuristic mode):** `8.09 ms`
 
 Run locally (or pass `--live-llm` with `GROQ_API_KEY` configured in `.env`):
 
@@ -21,14 +21,14 @@ Run locally (or pass `--live-llm` with `GROQ_API_KEY` configured in `.env`):
 
 Evaluates the `RandomForestClassifier` flow detector on both a balanced split (`16.7%` benign) and a realistic benign-heavy split (`90.0%` benign, `1,000` flows):
 
-- **Balanced Test (`600` flows, `16.7%` benign):** `acc = 0.9950`, `macro_f1 = 0.9950`, `fpr = 0.0000`, `unknown_flagged = 3`
-- **Realistic Imbalanced Test (`1,000` flows, `90.0%` benign):** `acc = 0.9980`, `macro_f1 = 0.9894`, `fpr = 0.0022`, `unknown_flagged = 1`
+- **Balanced Test (`600` flows, `16.7%` benign):** `acc = 0.9867`, `macro_f1 = 0.9867`, `fpr = 0.0200`, `unknown_flagged = 9`
+- **Realistic Imbalanced Test (`1,000` flows, `90.0%` benign):** `acc = 0.9960`, `macro_f1 = 0.9788`, `fpr = 0.0033`, `unknown_flagged = 11`
 
 ## 3. End-to-End Pipeline Benchmark (`evals/benchmark_e2e.py`)
 
 Runs `1,000` realistic flows (`900` benign + `100` attack flows) through `IntrusionDetector` -> `AlertCorrelator` -> `IncidentInvestigator`:
 
 - **Total Flows Scored:** `1,000`
-- **Flagged Non-Benign / Uncertain Alerts:** `103`
-- **Correlated Incident Clusters:** `8` (**`92.2%` alert compression**)
-- **End-to-End Runtime:** `337.8 ms`
+- **Flagged Non-Benign / Uncertain Alerts:** `111`
+- **Correlated Incident Clusters:** `12` (**`89.2%` alert compression**)
+- **End-to-End Runtime:** `411.6 ms`

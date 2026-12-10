@@ -56,12 +56,17 @@ class AlertCorrelator:
         )
 
     def matches_incident(self, incident: Incident, alert: AlertEvent) -> bool:
-        """Return True if the alert belongs to an existing open incident."""
+        """Return True if the alert belongs to an existing active incident."""
         if incident.status in {"resolved", "dismissed"}:
             return False
         if incident.src_ip != alert.src_ip:
             return False
-        delta = abs(alert.timestamp - incident.updated_at)
+        latest_alert_ts = (
+            max(a.timestamp for a in incident.alerts)
+            if incident.alerts
+            else incident.updated_at
+        )
+        delta = abs(alert.timestamp - latest_alert_ts)
         return delta <= self.window
 
     def build_incident(

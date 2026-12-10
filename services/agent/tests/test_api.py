@@ -56,6 +56,10 @@ def test_mock_batch_ingest_and_analyst_decision_flow() -> None:
     batch_reports = investigate_open_incidents()
     assert len(batch_reports) == 3
 
+    # One of the 4 mock incidents is BENIGN and auto-dismisses; 3 stay awaiting_approval.
+    assert len(list_incidents(status="dismissed")) == 1
+    assert len(list_incidents(status="awaiting_approval")) == 3
+
     resolved = decide_incident(
         target_inc_id,
         ApprovalRequest(
@@ -70,7 +74,8 @@ def test_mock_batch_ingest_and_analyst_decision_flow() -> None:
     stats = get_stats()
     assert stats.total_incidents == 4
     assert stats.resolved_count == 1
-    assert stats.awaiting_approval_count == 3
+    assert stats.awaiting_approval_count == 2
+    assert stats.dismissed_count == 1
     assert stats.heuristic_report_count == 4
 
     audit = list_audit_decisions()

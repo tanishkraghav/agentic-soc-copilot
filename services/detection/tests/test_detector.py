@@ -82,7 +82,7 @@ def test_detection_api_and_end_to_end_agent_pipeline() -> None:
     assert single_alert.mitre_technique == "T1498"
 
     replay = replay_realistic_traffic(forward_to_agent=False)
-    assert replay.scored_flows == 20
+    assert replay.scored_flows == 24
 
     # End-to-end: feed detector alerts into Agent correlator + LangGraph investigator
     store = IncidentStore(AlertCorrelator(confidence_threshold=0.60, window_seconds=300))
@@ -90,12 +90,15 @@ def test_detection_api_and_end_to_end_agent_pipeline() -> None:
         store.ingest_alert(alert)
 
     incidents = store.list_incidents()
-    assert len(incidents) >= 4
+    assert len(incidents) <= 8
 
     investigator = IncidentInvestigator(
         threat_intel=ThreatIntelClient(abuseipdb_api_key=""),
         groq_api_key="",
     )
     reports = [investigator.investigate(inc) for inc in incidents]
-    assert any(r.is_likely_false_positive for r in reports)
-    assert any(not r.is_likely_false_positive for r in reports)
+    for rep in reports:
+        store.save_report(rep)
+
+    assert len(store.list_incidents(status="awaiting_approval")) >= 3
+    assert len(store.list_incidents(status="dismissed")) >= 1

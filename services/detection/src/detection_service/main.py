@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -129,13 +130,14 @@ def replay_realistic_traffic(forward_to_agent: bool = False) -> PredictBatchResp
     """Generate a realistic benign-heavy flow stream, score it, and optionally forward."""
     flows, _ = generate_labeled_flows(
         counts_by_class={
-            "BENIGN": 14,
-            "DDoS": 3,
-            "SSH-Patator": 1,
-            "PortScan": 1,
-            "Remote-Scan": 1,
+            "BENIGN": 12,
+            "DDoS": 5,
+            "SSH-Patator": 3,
+            "PortScan": 2,
+            "Remote-Scan": 2,
         },
         seed=303,
+        base_time=datetime.now(UTC),
     )
     alerts = detector.predict_flows(flows)
     forwarded = 0

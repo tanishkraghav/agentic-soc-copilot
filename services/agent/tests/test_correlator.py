@@ -70,3 +70,25 @@ def test_sensitive_port_escalates_single_alert() -> None:
     )
 
     assert inc.contextual_severity == "high"
+
+
+def test_correlator_groups_subsequent_alerts_even_after_report_updates_timestamp() -> None:
+    from contracts.schemas import InvestigationReport
+
+    store = IncidentStore(AlertCorrelator(confidence_threshold=0.60, window_seconds=300))
+    first = store.ingest_alert(_make_alert(offset_seconds=0))
+
+    # Simulate report saved 1 day later updating incident.updated_at
+    store.save_report(
+        InvestigationReport(
+            incident_id=first.incident_id,
+            generated_at=datetime(2026, 12, 3, 10, 0, 0, tzinfo=UTC),
+            summary="DDoS burst",
+            contextual_severity="high",
+            is_likely_false_positive=False,
+        )
+    )
+
+    second = store.ingest_alert(_make_alert(offset_seconds=30))
+    assert second.incident_id == first.incident_id
+    assert second.alert_count == 2
