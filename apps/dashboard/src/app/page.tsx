@@ -41,9 +41,10 @@ export default function SocConsolePage() {
   const selectedIncident = incidents.find((i) => i.incident_id === selectedId) ?? null;
 
   useEffect(() => {
-    const timer = setTimeout(() => setWakingWindow(false), 65_000);
+    if (!wakingWindow) return;
+    const timer = setTimeout(() => setWakingWindow(false), 120_000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [wakingWindow]);
 
   const refreshHealth = useCallback(async () => {
     setCheckingHealth(true);
@@ -168,7 +169,10 @@ export default function SocConsolePage() {
             await investigateAllOpen();
           })
         }
-        onRefresh={() => void refreshAll()}
+        onRefresh={() => {
+          setWakingWindow(true);
+          void refreshAll();
+        }}
         onReset={() =>
           void runAction("reset", async () => {
             await resetDemoData();

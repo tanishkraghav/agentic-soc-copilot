@@ -160,20 +160,28 @@ function StatusPill({
       ? "animate-pulse bg-amber-400"
       : "bg-red-400";
 
+  const statusTextClass = online
+    ? "text-emerald-400"
+    : waking
+      ? "text-amber-300"
+      : "text-red-300";
+
   return (
     <span
       title={
         online
           ? `${label} connected`
           : waking
-            ? `${label} waking up on Render free tier (~45s)`
+            ? `${label} waking up on Render free tier (~45-90s)`
             : `${label} unreachable`
       }
       className="inline-flex items-center gap-1.5 rounded-full border border-[#232838] bg-[#121620] px-2.5 py-1 text-[11px] font-medium text-slate-300"
     >
       <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
       <span>{label}</span>
-      <span className="font-mono text-emerald-400">{online ? target : waking ? "Waking..." : target}</span>
+      <span className={`font-mono ${statusTextClass}`}>
+        {online ? target : waking ? "Waking..." : target}
+      </span>
     </span>
   );
 }
