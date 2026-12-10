@@ -73,7 +73,7 @@ export function WorkbenchView({
           {
             label: "False Positives Filtered",
             value: stats ? `${stats.likely_false_positives}` : "—",
-            sub: `${stats ? stats.resolved_count + stats.dismissed_count : 0} closed`,
+            sub: `${stats ? stats.dismissed_count : 0} auto-dismissed`,
             subTone: "muted",
           },
         ]}

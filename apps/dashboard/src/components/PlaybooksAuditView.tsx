@@ -34,17 +34,17 @@ export function PlaybooksAuditView({
   const playbooks = [
     {
       name: "Edge IP Rate-Limit / Block",
-      badge: "ACTIVE",
-      badgeStyle: "border-emerald-500/35 bg-emerald-500/10 text-emerald-300",
-      desc: "Pushes perimeter rate-limit or /32 source IP block rules upon analyst approval (MITRE T1498).",
-      footer: `${ddosApproved} executions · 0 failures`,
+      badge: "DRY-RUN",
+      badgeStyle: "border-amber-500/35 bg-amber-500/10 text-amber-300",
+      desc: "Simulates perimeter rate-limit or /32 source IP block rules upon analyst approval (MITRE T1498).",
+      footer: `${ddosApproved} simulated · 0 live`,
     },
     {
       name: "SSH Auth & Bastion Hardening",
-      badge: "ACTIVE",
-      badgeStyle: "border-emerald-500/35 bg-emerald-500/10 text-emerald-300",
-      desc: "Locks brute-forcing source IPs and flags port-22 host logs for credential audit (MITRE T1110).",
-      footer: `${sshApproved} executions · 0 failures`,
+      badge: "DRY-RUN",
+      badgeStyle: "border-amber-500/35 bg-amber-500/10 text-amber-300",
+      desc: "Simulates locking brute-forcing source IPs and flags port-22 host logs for audit (MITRE T1110).",
+      footer: `${sshApproved} simulated · 0 live`,
     },
     {
       name: "Sensitive Port & Host Isolation",
@@ -57,8 +57,8 @@ export function PlaybooksAuditView({
       name: "Benign False-Positive Suppress",
       badge: "ACTIVE",
       badgeStyle: "border-emerald-500/35 bg-emerald-500/10 text-emerald-300",
-      desc: "Suppresses confirmed benign internal telemetry after analyst dismissal in the HITL gate.",
-      footer: `${dismissedDecisions.length} suppressed · 0 failures`,
+      desc: "Auto-dismisses high-confidence benign internal telemetry and logs analyst overrides.",
+      footer: `${dismissedDecisions.length} manual · auto-triage active`,
     },
   ];
 
