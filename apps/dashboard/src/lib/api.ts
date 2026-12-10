@@ -5,13 +5,20 @@ import type {
   SocStats,
 } from "./types";
 
-const AGENT_API =
+const CONFIGURED_AGENT_URL =
   process.env.NEXT_PUBLIC_AGENT_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
-const DETECTION_API =
+const CONFIGURED_DETECTION_URL =
   process.env.NEXT_PUBLIC_DETECTION_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8001";
 
-export const AGENT_TARGET_LABEL = AGENT_API.includes("onrender.com") ? "Render" : ":8000";
-export const DETECTION_TARGET_LABEL = DETECTION_API.includes("onrender.com") ? "Render" : ":8001";
+const AGENT_API = "/api/agent";
+const DETECTION_API = "/api/detection";
+
+export const AGENT_TARGET_LABEL = CONFIGURED_AGENT_URL.includes("onrender.com")
+  ? "Render"
+  : ":8000";
+export const DETECTION_TARGET_LABEL = CONFIGURED_DETECTION_URL.includes("onrender.com")
+  ? "Render"
+  : ":8001";
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
